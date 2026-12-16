@@ -34,6 +34,34 @@ def type_of(node: Node, env: dict[str, str]) -> str:
             raise TypeCheckError("not expects bool")
         return BOOL
 
+    if isinstance(node, BinOp):
+        left_type = type_of(node.left, env)
+        right_type = type_of(node.right, env)
+
+        if node.op in ("and", "or"):
+            if left_type != BOOL or right_type != BOOL:
+                raise TypeCheckError(f"operator '{node.op}' expects bool operands")
+            return BOOL
+
+        if node.op in ("+", "-", "*", "/", "^", "%"):
+            if left_type != INT or right_type != INT:
+                raise TypeCheckError(f"operator '{node.op}' expects int operands")
+            return INT
+
+        if node.op in ("<", "<="):
+            if left_type != INT or right_type != INT:
+                raise TypeCheckError(f"operator '{node.op}' expects int operands")
+            return BOOL
+
+        if node.op in ("==", "!=", "="):
+            if left_type not in (INT, BOOL) or right_type not in (INT, BOOL):
+                raise TypeCheckError(f"operator '{node.op}' has invalid operands")
+            if left_type != right_type:
+                raise TypeCheckError(f"operator '{node.op}' expects matching types")
+            return BOOL
+
+        raise TypeCheckError(f"unknown operator '{node.op}'")
+
 
 def check(node: Node) -> str:
     return type_of(node, {})
