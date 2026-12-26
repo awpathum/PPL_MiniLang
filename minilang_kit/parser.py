@@ -5,7 +5,11 @@ in the required format. Write one parse_... method per nonterminal of your
 grammar (grammar.ebnf), and rewrite left-recursive rules as loops
 (left-associative) or right recursion (right-associative).
 """
-from .ast_nodes import Node
+from typing import Optional
+
+from .ast_nodes import (
+    BinOp, Bool, Call, FunDef, If, Let, Neg, Node, Num, Not, Var,
+)
 from .errors import ParseError
 from .lexer import Token, tokenize
 
@@ -26,18 +30,18 @@ class Parser:
             self.pos += 1
         return tok
 
-    def check(self, kind: str, value: str | None = None) -> bool:
+    def check(self, kind: str, value: Optional[str] = None) -> bool:
         tok = self.peek()
         return tok.kind == kind and (value is None or tok.value == value)
 
-    def match(self, kind: str, value: str | None = None) -> bool:
+    def match(self, kind: str, value: Optional[str] = None) -> bool:
         """Consume the next token if it matches; return whether it did."""
         if self.check(kind, value):
             self.advance()
             return True
         return False
 
-    def expect(self, kind: str, value: str | None = None) -> Token:
+    def expect(self, kind: str, value: Optional[str] = None) -> Token:
         """Consume the next token, or raise a parse error at its position."""
         if self.check(kind, value):
             return self.advance()
