@@ -62,6 +62,42 @@ def type_of(node: Node, env: dict[str, str]) -> str:
 
         raise TypeCheckError(f"unknown operator '{node.op}'")
 
+    if isinstance(node, Let):
+        value_type = type_of(node.value, env)
+        body_env = dict(env)
+        body_env[node.name] = value_type
+        return type_of(node.body, body_env)
+
+    if isinstance(node, If):
+        if type_of(node.cond, env) != BOOL:
+            raise TypeCheckError("if condition expects bool")
+        then_type = type_of(node.then_branch, env)
+        else_type = type_of(node.else_branch, env)
+        if then_type != else_type:
+            raise TypeCheckError("if branches have mismatched types")
+        return then_type
+
+    if isinstance(node, FunDef):
+        body_env = dict(env)
+        body_env[node.param] = INT
+        body_env[node.name] = FUN
+        if type_of(node.body, body_env) != INT:
+            raise TypeCheckError("function body expects int")
+
+        rest_env = dict(env)
+        rest_env[node.name] = FUN
+        return type_of(node.rest, rest_env)
+
+    if isinstance(node, Call):
+        function_type = env.get(node.name)
+        if function_type != FUN:
+            raise TypeCheckError(f"'{node.name}' is not a function")
+        if type_of(node.arg, env) != INT:
+            raise TypeCheckError("function argument expects int")
+        return INT
+
+    raise TypeCheckError(f"unsupported expression: {type(node).__name__}")
+
 
 def check(node: Node) -> str:
     return type_of(node, {})
