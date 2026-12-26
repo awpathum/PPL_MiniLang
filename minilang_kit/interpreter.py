@@ -51,6 +51,28 @@ def evaluate(node: Node, env: dict, scope: str):
         branch = node.then_branch if condition else node.else_branch
         return evaluate(branch, env, scope)
 
+    if isinstance(node, FunDef):
+        closure_env = dict(env)
+        closure_env[node.name] = None
+        closure = Closure(node.param, node.body, closure_env)
+        closure_env[node.name] = closure
+
+        rest_env = dict(env)
+        rest_env[node.name] = closure
+        return evaluate(node.rest, rest_env, scope)
+
+    if isinstance(node, Call):
+        if node.name not in env:
+            raise RuntimeErrorML(f"undefined function '{node.name}'")
+        function = env[node.name]
+        if not isinstance(function, Closure):
+            raise RuntimeErrorML(f"'{node.name}' is not a function")
+
+        argument = evaluate(node.arg, env, scope)
+        call_env = dict(function.defining_env if scope == "static" else env)
+        call_env[function.param] = argument
+        return evaluate(function.body, call_env, scope)
+
 
 def format_value(value) -> str:
     """Print values as required: 7, true or false."""
