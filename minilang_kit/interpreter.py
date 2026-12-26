@@ -125,7 +125,7 @@ def evaluate(node: Node, env: dict, scope: str):
 
 
 def format_value(value) -> str:
-    """Print values as required: 7, true or false."""
-    if isinstance(value, bool):
+    """Format MiniLang booleans and integers for CLI output."""
+    if type(value) is bool:
         return "true" if value else "false"
     return str(value)
