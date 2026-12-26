@@ -86,6 +86,43 @@ def evaluate(node: Node, env: dict, scope: str):
                 return True
             return bool(evaluate(node.right, env, scope))
 
+        left = evaluate(node.left, env, scope)
+        right = evaluate(node.right, env, scope)
+
+        if node.op == "+":
+            return left + right
+        if node.op == "-":
+            return left - right
+        if node.op == "*":
+            return left * right
+        if node.op == "^":
+            if right < 0:
+                raise RuntimeErrorML("negative exponent")
+            return left ** right
+        if node.op == "/":
+            if right == 0:
+                raise RuntimeErrorML("division by zero")
+            quotient = abs(left) // abs(right)
+            return -quotient if (left < 0) != (right < 0) else quotient
+        if node.op == "%":
+            if right == 0:
+                raise RuntimeErrorML("division by zero")
+            quotient = abs(left) // abs(right)
+            remainder = abs(left) - quotient * abs(right)
+            return -remainder if left < 0 else remainder
+        if node.op == "<":
+            return left < right
+        if node.op == "<=":
+            return left <= right
+        if node.op == "==" or node.op == "=":
+            return left == right
+        if node.op == "!=":
+            return left != right
+
+        raise RuntimeErrorML(f"unknown operator '{node.op}'")
+
+    raise RuntimeErrorML(f"unsupported expression: {type(node).__name__}")
+
 
 def format_value(value) -> str:
     """Print values as required: 7, true or false."""
