@@ -123,6 +123,55 @@ class Parser:
             node = BinOp(op, node, self.parse_additive())
         return node
 
+    def parse_additive(self) -> Node:
+        node = self.parse_multiplicative()
+        while self.peek().kind == "OP" and self.peek().value in ("+", "-"):
+            op = self.advance().value
+            node = BinOp(op, node, self.parse_multiplicative())
+        return node
+
+    def parse_multiplicative(self) -> Node:
+        node = self.parse_unary()
+        while self.peek().kind == "OP" and self.peek().value in ("*", "/", "%"):
+            op = self.advance().value
+            node = BinOp(op, node, self.parse_unary())
+        return node
+
+    def parse_unary(self) -> Node:
+        if self.match("OP", "-"):
+            return Neg(self.parse_unary())
+        return self.parse_power()
+
+    def parse_power(self) -> Node:
+        node = self.parse_primary()
+        if self.match("OP", "^"):
+            node = BinOp("^", node, self.parse_unary())
+        return node
+
+    def parse_primary(self) -> Node:
+        if self.check("INT"):
+            return Num(int(self.advance().value))
+        if self.check("KEYWORD", "true"):
+            self.advance()
+            return Bool(True)
+        if self.check("KEYWORD", "false"):
+            self.advance()
+            return Bool(False)
+        if self.check("IDENT"):
+            name = self.advance().value
+            if self.match("OP", "("):
+                arg = self.parse_expr()
+                self.expect("OP", ")")
+                return Call(name, arg)
+            return Var(name)
+        if self.match("OP", "("):
+            node = self.parse_expr()
+            self.expect("OP", ")")
+            return node
+
+        tok = self.peek()
+        raise ParseError(tok.line, tok.col, "expression")
+
 
 def parse(source: str) -> Node:
     return Parser(tokenize(source)).parse_program()
