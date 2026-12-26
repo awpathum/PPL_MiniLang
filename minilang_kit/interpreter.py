@@ -73,6 +73,19 @@ def evaluate(node: Node, env: dict, scope: str):
         call_env[function.param] = argument
         return evaluate(function.body, call_env, scope)
 
+    if isinstance(node, BinOp):
+        if node.op == "and":
+            left = evaluate(node.left, env, scope)
+            if not left:
+                return False
+            return bool(evaluate(node.right, env, scope))
+
+        if node.op == "or":
+            left = evaluate(node.left, env, scope)
+            if left:
+                return True
+            return bool(evaluate(node.right, env, scope))
+
 
 def format_value(value) -> str:
     """Print values as required: 7, true or false."""
