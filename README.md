@@ -46,6 +46,16 @@ Keys are `ast`, `check`, `static` and `dynamic`. For errors, the expected text o
 
 The runner prints PASS or FAIL for each expectation and writes every command and its actual output to `results.txt`, which you submit in your repository.
 
+## Quick verification
+
+Run the public suite and the Variant 0 local test with:
+
+    python3 run_tests.py tests/public tests/mine --out results.txt
+
+The public suite alone can be rerun with:
+
+    python3 run_tests.py tests/public --out results.txt
+
 ## Variant notes
 
 Your group implements two extra constructs (A from d1, B from d2; see the assignment sheet). The lexer already produces the tokens for every variant (`%`, `<=`, `!=`, `,` and `-`). The words `xor` and `max` come out as `IDENT` tokens; add the one you need to `VARIANT_KEYWORDS` in `lexer.py` if you want it treated as a keyword. `Neg` and `Max` nodes are provided for variants 0/5 and 2/7; the other variants use `BinOp`.
