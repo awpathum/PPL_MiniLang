@@ -94,6 +94,35 @@ class Parser:
         else_branch = self.parse_expr()
         return If(cond, then_branch, else_branch)
 
+    def parse_or(self) -> Node:
+        node = self.parse_and()
+        while self.check("KEYWORD", "or"):
+            self.advance()
+            node = BinOp("or", node, self.parse_and())
+        return node
+
+    def parse_and(self) -> Node:
+        node = self.parse_not()
+        while self.check("KEYWORD", "and"):
+            self.advance()
+            node = BinOp("and", node, self.parse_not())
+        return node
+
+    def parse_not(self) -> Node:
+        if self.check("KEYWORD", "not"):
+            self.advance()
+            return Not(self.parse_not())
+        return self.parse_comparison()
+
+    def parse_comparison(self) -> Node:
+        node = self.parse_additive()
+        while self.peek().kind == "OP" and self.peek().value in (
+            "<", "<=", "==", "!=", "="
+        ):
+            op = self.advance().value
+            node = BinOp(op, node, self.parse_additive())
+        return node
+
 
 def parse(source: str) -> Node:
     return Parser(tokenize(source)).parse_program()
