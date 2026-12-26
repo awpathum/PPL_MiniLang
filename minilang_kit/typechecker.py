@@ -4,7 +4,9 @@ Follow your attribute grammar: the environment `env` is the inherited
 attribute (variable name -> type) and the returned type is the synthesised
 attribute. Raise TypeCheckError(message) for type errors.
 """
-from .ast_nodes import Node
+from .ast_nodes import (
+    BinOp, Bool, Call, FunDef, If, Let, Neg, Node, Num, Not, Var,
+)
 from .errors import TypeCheckError  # noqa: F401  (you will need it)
 
 INT, BOOL, FUN = "int", "bool", "int -> int"
