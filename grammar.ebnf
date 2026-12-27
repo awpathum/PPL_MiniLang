@@ -9,10 +9,9 @@ or_expr ::= xor_expr ("or" xor_expr)*
 xor_expr ::= and_expr ("xor" and_expr)*
 and_expr ::= not_expr ("and" not_expr)*
 not_expr ::= "not" not_expr | comparison
-comparison ::= additive (("<" | "<=" | "==" | "!=") additive)*
+comparison ::= additive (("<" | "<=" | "==" | "!=") additive)?
 additive ::= multiplicative (("+" | "-") multiplicative)*
-multiplicative ::= unary (("*" | "/" | "%") unary)*
-unary ::= "-" unary | power
-power ::= primary ("^" unary)?
+multiplicative ::= power (("*" | "/" | "%") power)*
+power ::= primary ("^" primary)*
 primary ::= INT | "true" | "false" | IDENT | call | "(" expr ")"
 call ::= IDENT "(" expr ")"

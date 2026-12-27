@@ -8,7 +8,7 @@ grammar (grammar.ebnf), and rewrite left-recursive rules as loops
 from typing import Optional
 
 from .ast_nodes import (
-    BinOp, Bool, Call, FunDef, If, Let, Neg, Node, Num, Not, Var,
+    BinOp, Bool, Call, FunDef, If, Let, Node, Num, Not, Var,
 )
 from .errors import ParseError
 from .lexer import Token, tokenize
@@ -123,7 +123,7 @@ class Parser:
 
     def parse_comparison(self) -> Node:
         node = self.parse_additive()
-        while self.peek().kind == "OP" and self.peek().value in (
+        if self.peek().kind == "OP" and self.peek().value in (
             "<", "<=", "==", "!=", "="
         ):
             op = self.advance().value
@@ -138,21 +138,16 @@ class Parser:
         return node
 
     def parse_multiplicative(self) -> Node:
-        node = self.parse_unary()
+        node = self.parse_power()
         while self.peek().kind == "OP" and self.peek().value in ("*", "/", "%"):
             op = self.advance().value
-            node = BinOp(op, node, self.parse_unary())
+            node = BinOp(op, node, self.parse_power())
         return node
-
-    def parse_unary(self) -> Node:
-        if self.match("OP", "-"):
-            return Neg(self.parse_unary())
-        return self.parse_power()
 
     def parse_power(self) -> Node:
         node = self.parse_primary()
-        if self.match("OP", "^"):
-            node = BinOp("^", node, self.parse_unary())
+        while self.match("OP", "^"):
+            node = BinOp("^", node, self.parse_primary())
         return node
 
     def parse_primary(self) -> Node:
