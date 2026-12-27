@@ -1,0 +1,17 @@
+program ::= expr EOF
+
+expr ::= let_expr | if_expr | or_expr
+let_expr ::= "let" IDENT "=" expr "in" expr
+           | "let" "fun" IDENT "(" IDENT ")" "=" expr "in" expr
+if_expr ::= "if" expr "then" expr "else" expr
+
+or_expr ::= xor_expr ("or" xor_expr)*
+xor_expr ::= and_expr ("xor" and_expr)*
+and_expr ::= not_expr ("and" not_expr)*
+not_expr ::= "not" not_expr | comparison
+comparison ::= additive (("<" | "<=" | "==" | "!=") additive)?
+additive ::= multiplicative (("+" | "-") multiplicative)*
+multiplicative ::= power (("*" | "/" | "%") power)*
+power ::= primary ("^" primary)*
+primary ::= INT | "true" | "false" | IDENT | call | "(" expr ")"
+call ::= IDENT "(" expr ")"
