@@ -1,0 +1,280 @@
+# MCS2301 Group Assignment: Design and Implement MiniLang
+
+## Overview & Metadata
+- **Module:** MCS2301 Principles of Programming Languages
+- **Weight:** 15% of the final module mark
+- **Type:** Group take-home assignment for pairs (two members)
+- **Assessments:** LO1, LO2, and LO3
+- **Implementation Language:** Python 3.10+ (standard library only) OR Java 17+ (no external dependencies)
+- **Deliverables:** One ZIP per group containing:
+  1. `report.pdf` (the main marked document)
+  2. `slides.pptx` (max 8 slides for the video)
+  3. `links.txt` (Git repository URL and unlisted YouTube video URL)
+- **Expected Effort:** ~12-15 hours per member (using the starter kit)
+
+Working in pairs, you will define and implement MiniLang, a small expression language. The work covers the full path from syntax to meaning: a grammar, a hand-written parser, a type checker specified by an attribute grammar, and an interpreter specified by operational semantics.
+
+Your report is the main document that is marked. Apart from the individual viva (10 marks), all marks are awarded through what your report presents: member details, written answers, evidence that your implementation works, individual contributions, and links to your Git repository and YouTube video. The code and video support what the report shows, so everything in the report must be reproducible from the repository.
+
+---
+
+## 1. The Core Language
+
+Every group implements this core. Your group's variant (Section 2) adds to it.
+
+| Feature | Form | Notes |
+|---|---|---|
+| Literals | `42`, `true`, `false` | Integers and booleans only |
+| Variables | `x`, `total` | Letters, digits, and `_`; must start with a letter |
+| Arithmetic | `+`, `-`, `*`, `/`, `^` | Integer operands; `/` is integer division, rounding toward zero |
+| Comparison | `<`, `==` | Integer operands, boolean result |
+| Boolean | `and`, `or`, `not` | Boolean operands |
+| Let binding | `let x = e1 in e2` | `x` is visible only in `e2` |
+| Conditional | `if e1 then e2 else e3` | `e1` must be boolean; `e2` and `e3` must have the same type |
+| Function | `let fun f(x) = e1 in e2` | One `int` parameter, returns an `int`, not recursive; no type annotations |
+| Application | `f(e)` | Calls function `f` with argument `e` |
+| Grouping | `(e)` | Parenthesized expression |
+
+### Precedence & Associativity (Lowest to Highest)
+1. `or` (left-associative)
+2. `and` (left-associative)
+3. `not`
+4. Comparison: `<`, `==` (non-associative)
+5. `+`, `-` (left-associative)
+6. `*`, `/` (left-associative)
+7. `^` (associativity determined by variant Rule 1)
+
+### Integer Arithmetic Rules
+- Integer division (`/`) rounds toward zero: `(0 - 7) / 2 = -3`.
+  - Java's `/` on `int` already does this.
+  - Python's `//` rounds down (`-7 // 2 == -4`), so Python groups must implement rounding toward zero themselves.
+- Division by zero and a negative exponent in `^` are **run-time errors**.
+- For the modulo construct (`%`), `%` gives the remainder of that division with the sign of `e1`, so `(0 - 7) % 2 = -1`. Modulo by zero is a **run-time error**.
+- All values in tests (including intermediate results) stay within the 32-bit signed integer range; overflow behavior is not tested.
+
+### Example Program (Static vs. Dynamic Scoping)
+```
+let rate = 3 in
+let fun scale(n) = n * rate in
+let rate = 10 in
+if scale(2) < 10 and not (rate == 0)
+then scale(2) + 1
+else 0
+```
+- Under **static scoping**, this evaluates to `7` (because `scale` sees `rate = 3`).
+- Under **dynamic scoping**, this evaluates to `0` (because `scale` sees `rate = 10`).
+
+---
+
+## 2. Your Group's Variant
+
+Your variant depends on two digits taken from the members' index numbers:
+- `d1`: the last digit of the **smaller** index number
+- `d2`: the last digit of the **larger** index number
+
+State both index numbers, `d1`, `d2`, and your variant at the top of your report.
+
+### Rule 1: Associativity of `^` (chosen by `d1`)
+- If `d1` is **even**: `^` is **right-associative** (e.g., `2 ^ 3 ^ 2 = 512`).
+- If `d1` is **odd**: `^` is **left-associative** (e.g., `2 ^ 3 ^ 2 = 64`).
+
+### Rule 2: Two Extra Constructs
+- **Construct A:** The row for `d1` in the table below.
+- **Construct B:** The row for `d2` in the table below.
+- *Tie-breaker:* If both digits give the same row, Construct B is the **next row down** (wrapping from the last row back to the first).
+
+| Digit | Extra Construct | Precedence and Typing | Construct Test Sentence |
+|---|---|---|---|
+| `0` or `5` | Unary minus `-e` | Binds tighter than `* /` but looser than `^`, so `-2 ^ 2 = -4`; `int -> int` | `-2 ^ 2 * 3` |
+| `1` or `6` | Modulo `e1 % e2` | Same level and associativity as `* /`; `int x int -> int` | `7 % 3 * 2 + 1` |
+| `2` or `7` | Built-in `max(e1, e2)` | Function-call syntax; `int x int -> int` | `max(1 + 2, 3) * 2` |
+| `3` or `8` | Exclusive or `e1 xor e2` | Between `or` and `and`, left-associative; `bool x bool -> bool` | `true or false xor true and false` |
+| `4` or `9` | Comparisons `<=` and `!=` | Same level as `<` and `==`, non-associative; `<=` is `int x int -> bool`, `!=` takes two ints or two bools -> `bool` | `1 + 2 <= 3 and 4 != 5` |
+
+*Example:* Index numbers `22001234` and `22001567` give `d1 = 4` and `d2 = 7`. `^` is right-associative, Construct A is `<=` and `!=`, and Construct B is `max`. Index numbers ending in `3` and `8` give the same row, so Construct B becomes `<=` and `!=`.
+
+### Task 1 Parse Tree Test Sentences
+In Task 1, draw three parse trees:
+1. `2 ^ 3 ^ 2 - 4 - 1 * d1` (replace `d1` with the last digit of the smaller index number; note: verify exact spacing/digits from the PDF starter expression `2^3^2-4-1*d1` or `2^3^241d1` as applicable).
+2. The construct test sentence for Construct A (from the table above).
+3. The construct test sentence for Construct B (from the table above).
+
+---
+
+## 3. Required Formats & CLI
+
+All files below must be in your Git repository. The marker uses these exact commands to reproduce results. Five public test programs with expected outputs are on the LMS; include their results in Appendix C.
+
+### Repository Layout
+Root directory: `<IndexNo1>_<IndexNo2>_MCS2301/` (smaller index number first)
+- `minilang.py` — entry point (Python)
+- `src/`, `minilang.jar` — source and prebuilt JAR (Java, instead of `minilang.py`)
+- `variant.txt` — your digits `d1` and `d2`, one per line, nothing else
+- `grammar.ebnf` — Task 1 grammar
+- `parse_tree.txt` — Task 1 parse trees (three, one per line)
+- `tests/` — your test programs (`.ml` files)
+- `README.md` — member names/index numbers, YouTube URL, build command (Java), and test commands
+- `results.txt` — actual output of all tests (generated by `run_tests.py`, matches Appendix C)
+
+### Command-Line Interface (CLI)
+| Command (Python) | Command (Java) | Prints |
+|---|---|---|
+| `python minilang.py run FILE --scope=static` | `java -jar minilang.jar run FILE --scope=static` | Result value only (e.g., `7` or `true`) |
+| `python minilang.py run FILE --scope=dynamic` | `java -jar minilang.jar run FILE --scope=dynamic` | Result value under dynamic scoping |
+| `python minilang.py ast FILE` | `java -jar minilang.jar ast FILE` | The AST as one S-expression on one line |
+| `python minilang.py check FILE` | `java -jar minilang.jar check FILE` | `OK` if type-correct, otherwise the type error |
+
+- Java submissions must include a prebuilt `minilang.jar` (Java 17, runnable with `java -jar`, no external dependencies) and the build command in `README.md`.
+- Python submissions must use the standard library only.
+- Note: The starter kit test runner (`run_tests.py`) is Python 3.10+, so Java groups also need Python to run it.
+
+### Error Message Format
+Print **exactly one line**, starting with one of these prefixes:
+- `PARSE ERROR at <line>:<col>: expected <token>`
+- `TYPE ERROR: <message>`
+- `RUNTIME ERROR: <message>`
+
+### AST Format (S-expressions)
+Numbers, booleans, and variable names are printed as themselves. Everything else is a parenthesized list:
+
+| Construct | S-expression |
+|---|---|
+| Binary operator | `(op left right)`, e.g., `(+ 1 2)`, `(% 7 3)`, `(xor a b)`, `(<= x 3)`, `(!= a b)` |
+| `not e` | `(not e)` |
+| `let x = e1 in e2` | `(let x e1 e2)` |
+| `if c then a else b` | `(if c a b)` |
+| `let fun f(x) = body in e` | `(fun f x body e)` |
+| `f(e)` | `(call f e)` |
+| Unary minus (variant 0/5) | `(neg e)` |
+| `max(a, b)` (variant 2/7) | `(max a b)` |
+
+*Example (with right-associative `^`):* `2 ^ 3 ^ 2 - 4 - 1 * 3` prints as `(- (- (^ 2 (^ 3 2)) 4) (* 1 3))`.
+
+### Parse Tree Format
+Write each tree in `parse_tree.txt`, **one tree per line**, as nested brackets using your own nonterminal names, with terminals in single quotes.
+*Example for `1 + 2`:*
+`[Expr [Expr [Term [Factor '1']]] '+' [Term [Factor '2']]]`
+
+---
+
+## 4. Tasks Breakdown
+
+Total marks: **100** (90 from report Tasks 1–5, 10 from individual Viva; Task 6 video is mandatory for verification).
+
+### Task 1: Syntax (18 marks)
+1. Write an EBNF grammar for MiniLang (including your variant and both extra constructs) in `grammar.ebnf`.
+2. Encode precedence and associativity rules directly in the grammar (not in a separate table).
+3. Explain in Report Section 2 why your grammar is unambiguous for expressions.
+4. Provide parse trees for your three test sentences in bracketed text format (`parse_tree.txt` and Appendix D).
+
+### Task 2: Lexer and Parser (22 marks)
+1. Implement a recursive-descent parser (Python 3.10+ or Java 17+) that builds an AST.
+2. You may extend or replace the LMS starter kit (lexer, AST node classes, test runner).
+3. **Forbidden:** Parser generators and parsing libraries (ANTLR, PLY, Lark, JavaCC, etc.).
+4. Rewrite any left-recursive rules for recursive descent and explain which rules you changed in Report Section 3.
+5. Follow the CLI and output formats exactly.
+6. In Appendix C, show `ast` output for your three test sentences, the public tests, and your two parse-error tests.
+
+### Task 3: Static Semantics (18 marks)
+1. Write an attribute grammar for type checking with a **synthesized attribute** for expression type and an **inherited attribute** for the environment (variable types).
+2. Cover: literals, variables, binary operators, `if`, `let`, function definition and application (all functions are `int -> int`), and both variant constructs.
+3. Implement a type checker following your attribute grammar.
+4. Report type errors with a clear message (e.g., mismatched `if` branches, undeclared variable, boolean argument to function).
+5. In Appendix C, show `check` output for your type-correct tests and your two type-error tests.
+
+### Task 4: Dynamic Semantics (22 marks)
+1. Implement an interpreter that evaluates type-correct programs.
+2. Write big-step operational semantics rules (natural semantics) for `let`, `if`, and function application.
+3. Implement **both** static and dynamic scoping, selected via `--scope=static` or `--scope=dynamic`.
+4. Write **two original test programs** (different from the assignment example) whose results differ between static and dynamic scoping. Explain each difference using the environment at the call site.
+5. Handle run-time errors (e.g., division/modulo by zero, negative exponent) with a clear message.
+6. In Appendix C, show `run` output for your tests and the public tests in both scoping modes, including at least one run-time error.
+
+### Task 5: Design Trade-offs and Limitations (10 marks)
+In Report Section 6, discuss:
+- Main design decisions and their trade-offs, tied to your implementation (e.g., comparing your hand-written recursive-descent parser with a parser generator like ANTLR/JavaCC/Lark/PLY, referencing specific code).
+- One limitation of MiniLang you would fix next, and how you would fix it.
+
+### Task 6: Video Demonstration (Required)
+- **Length:** 6–8 minutes, recorded as a pair.
+- **Hosting:** YouTube as **Unlisted** (NOT Private; keep available until results are released). Link must be on the report title page and in `links.txt`.
+- **Format:** Slides (`slides.pptx`, max 8 slides) + live terminal screen recording. Cameras are optional.
+- **Required Content:**
+  1. Start with both members' names, index numbers, and variant digits `d1`, `d2`.
+  2. Both members present a substantial part in their own voice.
+  3. Run the public tests and two of your own tests live, in both scoping modes.
+  4. Trace your test sentence through your parser, naming functions called and showing precedence/associativity.
+  5. Explain the attribute-grammar rule for `if` and how your type checker implements it.
+  6. Explain why one of your Task 4 programs gives different results under static vs. dynamic scoping.
+
+### Viva (10 marks, Individual)
+- ~10 minutes per member after the deadline.
+- Explain your group's grammar, parser, type checker, and interpreter (including parts your partner led).
+- Walk through or make a small change to your code at the `final` tag on a machine where it runs.
+- Missing the viva without an approved reason results in 0 marks for it.
+
+---
+
+## 5. Report Structure
+
+**Page limit:** Max 6 pages (excluding title page, Section 7, and Appendices).
+
+### Title Page
+- Full name, index number, and email address of both members
+- Variant digits `d1`, `d2`, and both extra constructs
+- Git repository URL and commit hash of the `final` tag
+- Unlisted YouTube video URL
+
+### Body Sections (include a `Contributors:` line under Sections 2–6)
+1. **Variant:** `d1`, `d2` (and source index numbers), variant rules, two extra constructs, and three test sentences.
+2. **Syntax (Task 1):** Grammar (matching `grammar.ebnf`; if long, key rules here and full grammar in Appendix D) and why it is unambiguous.
+3. **Parser (Task 2):** Left-recursive rules rewritten and how, AST design, and syntax error reporting.
+4. **Static semantics (Task 3):** How the type checker works and follows the attribute grammar in Appendix A.
+5. **Dynamic semantics (Task 4):** How the interpreter works, referring to rules in Appendix B, plus static vs. dynamic scoping comparison using your two original test programs.
+6. **Design trade-offs and limitations (Task 5):** As described in Task 5.
+7. **Individual contributions:** (Not counted in page limit) Table listing tasks, files, report sections, and estimated % share for each member. Both must agree; verified against Git commits and video.
+
+### Appendices (not counted in page limit)
+- **Appendix A:** Attribute grammar table (`Production` | `Semantic rules`).
+- **Appendix B:** Big-step operational semantics inference rules for `let`, `if`, and function application (premises above line, conclusion below).
+- **Appendix C:** Test results for every program in `tests/` and each public test (program, command, actual output for `ast`, `check`, and `run` in both scoping modes as text or clear screenshots).
+- **Appendix D:** Three parse trees (Task 1) and full grammar if it didn't fit in Section 2.
+
+---
+
+## 6. Submission Instructions & Rules
+
+### Git Repository
+- Name: `<IndexNo1>_<IndexNo2>_MCS2301` (smaller index number first).
+- Keep **private** until the deadline; make **public within 24 hours after the deadline** for one week.
+- Minimum **8 meaningful commits**, spread over at least **2 weeks**, each member committing from their own GitHub account. Do not squash or rewrite history.
+- Tag your final commit as `final` before the deadline.
+- Must contain at least **8 test programs** in `tests/`:
+  - At least 4 that run successfully (`# expect` comments for `ast`, `check`, `static`, `dynamic`)
+  - 2 that fail type checking (`# expect` comments for `ast`, `check`)
+  - 2 that fail parsing (`# expect` comments for `ast`)
+- Must contain `results.txt` generated by `run_tests.py`.
+
+### LMS Submission
+- One member uploads `<IndexNo1>_<IndexNo2>_MCS2301.zip` containing:
+  - `report.pdf`
+  - `slides.pptx`
+  - `links.txt` (two lines: Git repo URL and unlisted YouTube URL)
+
+### Academic Integrity Rules
+- Work must be your group's own; no parser generators or parsing libraries.
+- Unreproducible results earn no marks.
+- Clearly unequal contributions (evidenced by Git history, video, or viva) may result in adjusted individual marks.
+
+---
+
+## 7. Marking Rubric (Total: 100 marks -> scaled to 15%)
+
+| Component | Marks | LOs | Evaluated Via | Excellent (80–100%) | Adequate (50–79%) | Weak (<50%) |
+|---|---|---|---|---|---|---|
+| **Task 1: Syntax** | 18 | LO1 | Section 2 (`grammar.ebnf`, `parse_tree.txt`) + Appendix D | Complete, unambiguous grammar; precedence/associativity encoded; both variants; correct parse trees | Mostly correct; minor precedence/associativity or parse tree errors | Incomplete/ambiguous; missing variant; wrong parse trees |
+| **Task 2: Lexer & Parser** | 22 | LO2, LO3 | Section 3 + Appendix C (`ast`, parse errors) | Correct ASTs for all tests & variants; exact error format; left recursion handled/explained | Most results correct; some precedence or error-format issues | Few correct results; wrong CLI; or uses parser generator |
+| **Task 3: Static Semantics** | 18 | LO1, LO3 | Section 4 + Appendix A + Appendix C (`check`) | Correct attribute grammar (synthesized & inherited); checker passes all tests | Partly correct attribute grammar; most results correct | No real attribute grammar; checker fails most tests |
+| **Task 4: Dynamic Semantics** | 22 | LO1, LO3 | Section 5 + Appendix B + Appendix C (`run`) | Precise operational rules; correct in both scoping modes; well-explained original scoping programs | Informal rules; most results correct; weak scoping explanation | Most results wrong; only one scoping mode; difference not shown |
+| **Task 5: Design Trade-offs** | 10 | LO1, LO2 | Section 6 | Specific trade-offs tied to implementation; clear, realistic limitation and fix | General trade-offs; vague limitation | Descriptive only; no real trade-offs or limitation |
+| **Viva (Individual)** | 10 | LO1, LO2, LO3 | Individual post-submission viva | Accurately explains own & partner's parts; answers follow-ups; can trace/change code | Explains own parts well, partner's partly; needs prompting | Cannot explain key parts; or did not attend |
