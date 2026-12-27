@@ -38,7 +38,7 @@ def type_of(node: Node, env: dict[str, str]) -> str:
         left_type = type_of(node.left, env)
         right_type = type_of(node.right, env)
 
-        if node.op in ("and", "or"):
+        if node.op in ("and", "or", "xor"):
             if left_type != BOOL or right_type != BOOL:
                 raise TypeCheckError(f"operator '{node.op}' expects bool operands")
             return BOOL

@@ -95,10 +95,17 @@ class Parser:
         return If(cond, then_branch, else_branch)
 
     def parse_or(self) -> Node:
-        node = self.parse_and()
+        node = self.parse_xor()
         while self.check("KEYWORD", "or"):
             self.advance()
-            node = BinOp("or", node, self.parse_and())
+            node = BinOp("or", node, self.parse_xor())
+        return node
+
+    def parse_xor(self) -> Node:
+        node = self.parse_and()
+        while self.check("KEYWORD", "xor"):
+            self.advance()
+            node = BinOp("xor", node, self.parse_and())
         return node
 
     def parse_and(self) -> Node:

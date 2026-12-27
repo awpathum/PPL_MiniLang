@@ -86,6 +86,11 @@ def evaluate(node: Node, env: dict, scope: str):
                 return True
             return bool(evaluate(node.right, env, scope))
 
+        if node.op == "xor":
+            left = evaluate(node.left, env, scope)
+            right = evaluate(node.right, env, scope)
+            return bool(left) != bool(right)
+
         left = evaluate(node.left, env, scope)
         right = evaluate(node.right, env, scope)
 
