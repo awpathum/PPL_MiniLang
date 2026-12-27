@@ -99,28 +99,177 @@ $ /Library/Developer/CommandLineTools/usr/bin/python3 minilang.py ast tests/publ
 PARSE ERROR at 3:11: expected in
 [PASS] expected: PARSE ERROR at 3:11
 
-=== tests/mine/06_unary_minus.ml
-# Variant 0 unary minus
-# expect ast: (neg 5)
+=== tests/mine/07_xor.ml
+# Variant digits 3/8 Boolean xor
+# expect ast: (xor true false)
 # expect check: OK
-# expect static: -5
-# expect dynamic: -5
--5
+# expect static: true
+# expect dynamic: true
+true xor false
 
-$ /Library/Developer/CommandLineTools/usr/bin/python3 minilang.py ast tests/mine/06_unary_minus.ml
-(neg 5)
-[PASS] expected: (neg 5)
+$ /Library/Developer/CommandLineTools/usr/bin/python3 minilang.py ast tests/mine/07_xor.ml
+(xor true false)
+[PASS] expected: (xor true false)
 
-$ /Library/Developer/CommandLineTools/usr/bin/python3 minilang.py check tests/mine/06_unary_minus.ml
+$ /Library/Developer/CommandLineTools/usr/bin/python3 minilang.py check tests/mine/07_xor.ml
 OK
 [PASS] expected: OK
 
-$ /Library/Developer/CommandLineTools/usr/bin/python3 minilang.py run tests/mine/06_unary_minus.ml --scope=static
--5
-[PASS] expected: -5
+$ /Library/Developer/CommandLineTools/usr/bin/python3 minilang.py run tests/mine/07_xor.ml --scope=static
+true
+[PASS] expected: true
 
-$ /Library/Developer/CommandLineTools/usr/bin/python3 minilang.py run tests/mine/06_unary_minus.ml --scope=dynamic
--5
-[PASS] expected: -5
+$ /Library/Developer/CommandLineTools/usr/bin/python3 minilang.py run tests/mine/07_xor.ml --scope=dynamic
+true
+[PASS] expected: true
 
-19/19 passed
+=== tests/mine/08_comparisons.ml
+# Construct B for digits 3/8: <= and !=
+# expect ast: (and (<= (+ 1 2) 3) (!= 4 5))
+# expect check: OK
+# expect static: true
+# expect dynamic: true
+1 + 2 <= 3 and 4 != 5
+
+$ /Library/Developer/CommandLineTools/usr/bin/python3 minilang.py ast tests/mine/08_comparisons.ml
+(and (<= (+ 1 2) 3) (!= 4 5))
+[PASS] expected: (and (<= (+ 1 2) 3) (!= 4 5))
+
+$ /Library/Developer/CommandLineTools/usr/bin/python3 minilang.py check tests/mine/08_comparisons.ml
+OK
+[PASS] expected: OK
+
+$ /Library/Developer/CommandLineTools/usr/bin/python3 minilang.py run tests/mine/08_comparisons.ml --scope=static
+true
+[PASS] expected: true
+
+$ /Library/Developer/CommandLineTools/usr/bin/python3 minilang.py run tests/mine/08_comparisons.ml --scope=dynamic
+true
+[PASS] expected: true
+
+=== tests/mine/09_scoping_original_a.ml
+# Original static/dynamic scoping test A
+# expect ast: (let x 2 (fun f n (+ n x) (let x 100 (+ (call f 3) x))))
+# expect check: OK
+# expect static: 105
+# expect dynamic: 203
+let x = 2 in
+let fun f(n) = n + x in
+let x = 100 in
+f(3) + x
+
+$ /Library/Developer/CommandLineTools/usr/bin/python3 minilang.py ast tests/mine/09_scoping_original_a.ml
+(let x 2 (fun f n (+ n x) (let x 100 (+ (call f 3) x))))
+[PASS] expected: (let x 2 (fun f n (+ n x) (let x 100 (+ (call f 3) x))))
+
+$ /Library/Developer/CommandLineTools/usr/bin/python3 minilang.py check tests/mine/09_scoping_original_a.ml
+OK
+[PASS] expected: OK
+
+$ /Library/Developer/CommandLineTools/usr/bin/python3 minilang.py run tests/mine/09_scoping_original_a.ml --scope=static
+105
+[PASS] expected: 105
+
+$ /Library/Developer/CommandLineTools/usr/bin/python3 minilang.py run tests/mine/09_scoping_original_a.ml --scope=dynamic
+203
+[PASS] expected: 203
+
+=== tests/mine/10_scoping_original_b.ml
+# Original static/dynamic scoping test B
+# expect ast: (let base 4 (fun addbase n (+ n base) (let base 20 (call addbase 5))))
+# expect check: OK
+# expect static: 9
+# expect dynamic: 25
+let base = 4 in
+let fun addbase(n) = n + base in
+let base = 20 in
+addbase(5)
+
+$ /Library/Developer/CommandLineTools/usr/bin/python3 minilang.py ast tests/mine/10_scoping_original_b.ml
+(let base 4 (fun addbase n (+ n base) (let base 20 (call addbase 5))))
+[PASS] expected: (let base 4 (fun addbase n (+ n base) (let base 20 (call addbase 5))))
+
+$ /Library/Developer/CommandLineTools/usr/bin/python3 minilang.py check tests/mine/10_scoping_original_b.ml
+OK
+[PASS] expected: OK
+
+$ /Library/Developer/CommandLineTools/usr/bin/python3 minilang.py run tests/mine/10_scoping_original_b.ml --scope=static
+9
+[PASS] expected: 9
+
+$ /Library/Developer/CommandLineTools/usr/bin/python3 minilang.py run tests/mine/10_scoping_original_b.ml --scope=dynamic
+25
+[PASS] expected: 25
+
+=== tests/mine/11_type_unknown.ml
+# Unknown variable type error
+# expect ast: (+ missing 1)
+# expect check: TYPE ERROR
+missing + 1
+
+$ /Library/Developer/CommandLineTools/usr/bin/python3 minilang.py ast tests/mine/11_type_unknown.ml
+(+ missing 1)
+[PASS] expected: (+ missing 1)
+
+$ /Library/Developer/CommandLineTools/usr/bin/python3 minilang.py check tests/mine/11_type_unknown.ml
+TYPE ERROR: unknown variable 'missing'
+[PASS] expected: TYPE ERROR
+
+=== tests/mine/12_type_function_bool.ml
+# Boolean argument to int function type error
+# expect ast: (fun f x (* x 2) (call f true))
+# expect check: TYPE ERROR
+let fun f(x) = x * 2 in
+f(true)
+
+$ /Library/Developer/CommandLineTools/usr/bin/python3 minilang.py ast tests/mine/12_type_function_bool.ml
+(fun f x (* x 2) (call f true))
+[PASS] expected: (fun f x (* x 2) (call f true))
+
+$ /Library/Developer/CommandLineTools/usr/bin/python3 minilang.py check tests/mine/12_type_function_bool.ml
+TYPE ERROR: function argument expects int
+[PASS] expected: TYPE ERROR
+
+=== tests/mine/13_parse_missing_else.ml
+# Missing else parse error
+# expect ast: PARSE ERROR at 4:1
+if true then 1
+
+$ /Library/Developer/CommandLineTools/usr/bin/python3 minilang.py ast tests/mine/13_parse_missing_else.ml
+PARSE ERROR at 4:1: expected else
+[PASS] expected: PARSE ERROR at 4:1
+
+=== tests/mine/14_parse_chained_comparison.ml
+# Chained comparison parse error
+# expect ast: PARSE ERROR at 3:7
+1 < 2 < 3
+
+$ /Library/Developer/CommandLineTools/usr/bin/python3 minilang.py ast tests/mine/14_parse_chained_comparison.ml
+PARSE ERROR at 3:7: expected eof
+[PASS] expected: PARSE ERROR at 3:7
+
+=== tests/mine/15_runtime_division_zero.ml
+# Division by zero runtime error
+# expect ast: (/ 8 0)
+# expect check: OK
+# expect static: RUNTIME ERROR
+# expect dynamic: RUNTIME ERROR
+8 / 0
+
+$ /Library/Developer/CommandLineTools/usr/bin/python3 minilang.py ast tests/mine/15_runtime_division_zero.ml
+(/ 8 0)
+[PASS] expected: (/ 8 0)
+
+$ /Library/Developer/CommandLineTools/usr/bin/python3 minilang.py check tests/mine/15_runtime_division_zero.ml
+OK
+[PASS] expected: OK
+
+$ /Library/Developer/CommandLineTools/usr/bin/python3 minilang.py run tests/mine/15_runtime_division_zero.ml --scope=static
+RUNTIME ERROR: division by zero
+[PASS] expected: RUNTIME ERROR
+
+$ /Library/Developer/CommandLineTools/usr/bin/python3 minilang.py run tests/mine/15_runtime_division_zero.ml --scope=dynamic
+RUNTIME ERROR: division by zero
+[PASS] expected: RUNTIME ERROR
+
+41/41 passed
